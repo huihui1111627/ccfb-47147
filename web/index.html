@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BN 数据并行统计行为仿真与修正 · BN-Lab</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">BN</span>
+    <div>
+      <h1>数据并行下归一化层统计行为仿真与修正</h1>
+      <p class="subtitle">8 卡仿真 · 小卷积网络 · 合成多类别图像 · 四种统计策略 + 单卡大批基线</p>
+    </div>
+  </div>
+  <div id="verifyBadge" class="verify-badge">检查中…</div>
+</header>
+
+<nav class="nav" id="nav">
+  <a href="#overview" class="nav-item active">验收总览</a>
+  <a href="#accuracy" class="nav-item">精度对比</a>
+  <a href="#deviation" class="nav-item">统计偏差</a>
+  <a href="#trajectory" class="nav-item">层统计曲线</a>
+  <a href="#comm" class="nav-item">通信与盈亏</a>
+  <a href="#findings" class="nav-item">结论建议</a>
+</nav>
+
+<main class="container">
+
+  <!-- ============ 1. Overview / acceptance ============ -->
+  <section id="overview" class="section">
+    <h2>① 验收总览</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>数值等价检查（同步方式 vs 单卡大批）</h3>
+        <div id="verifyCards" class="verify-cards"></div>
+      </div>
+      <div class="card">
+        <h3>实验元信息</h3>
+        <dl id="metaList" class="meta-list"></dl>
+        <div id="acceptanceSummary" class="acceptance-summary"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>关键场景验收表 <span class="hint">验证精度使用各策略推理统计（独立模式为各卡 running stats 的平均）；“重估计后”为不改权重、用全量训练数据重算 BN 统计后的精度</span></h3>
+      <div class="table-wrap">
+        <table id="headlineTable" class="data-table">
+          <thead><tr>
+            <th>场景</th><th>方式</th><th>每卡b</th><th>累积A</th>
+            <th>验证精度</th><th>重估计后</th><th>找回</th>
+            <th>测试精度</th><th>批统计偏差</th><th>滑统计偏差</th>
+            <th>统计通信<br/>KiB/步(环)</th><th>同步耗时<br/>ms/步</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. Accuracy ============ -->
+  <section id="accuracy" class="section">
+    <h2>② 不同方式的验证精度对比</h2>
+    <div class="card controls">
+      <label>实验网格
+        <select id="accGrid">
+          <option value="main">主网格：A=1，b 扫描</option>
+          <option value="accum">累积步网格：b=4/8，A=2/4</option>
+          <option value="conc">类别集中度：b=8，k 扫描</option>
+        </select>
+      </label>
+      <label>数据划分
+        <select id="accPartition">
+          <option value="all">全部</option>
+          <option value="uniform">类别均匀 (k=10)</option>
+          <option value="skew">类别集中 (k=1)</option>
+        </select>
+      </label>
+      <label>指标
+        <select id="accMetric">
+          <option value="val_acc">验证精度（训练后 running 统计）</option>
+          <option value="val_acc_recal">重估计统计后验证精度</option>
+          <option value="test_acc">测试精度（running）</option>
+          <option value="test_acc_recal">重估计后测试精度</option>
+        </select>
+      </label>
+      <span class="hint" id="accChartHint"></span>
+    </div>
+    <div class="card">
+      <div id="accChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <h3>全部运行明细（点击行可跳转到该运行的层统计曲线）</h3>
+      <div class="table-wrap max-scroll">
+        <table id="runsTable" class="data-table compact">
+          <thead><tr>
+            <th>ID</th><th>网格</th><th>划分/k</th><th>方式</th><th>b</th><th>A</th>
+            <th>步数</th><th>验证</th><th>重估计</th><th>找回pp</th><th>测试</th>
+            <th>偏差(批/滑)</th><th>墙钟s</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Deviation ============ -->
+  <section id="deviation" class="section">
+    <h2>③ 统计值相对全量数据真实统计的偏差</h2>
+    <p class="section-desc">
+      偏差来自两层证据：(a) 蒙特卡洛采样研究——用训练好的参考网络提取全量训练集上各 BN 输入激活，
+      按真实卡/类别/累积布局重复抽样，比较各作用域统计与总体统计（R 次平均）；
+      (b) 训练日志中每步批统计/滑动平均相对当时全量 oracle 统计的偏差（见④的偏差曲线）。
+      纵轴为归一化误差：均值 RMSE 以真实标准差为单位，方差为相对 RMSE。
+    </p>
+    <div class="card controls">
+      <div class="btn-group" id="devViewBtns">
+        <button data-view="b" class="btn active">随每卡样本数 b</button>
+        <button data-view="k" class="btn">随类别集中度 k</button>
+        <button data-view="A" class="btn">随累积步数 A</button>
+      </div>
+      <label>误差指标
+        <select id="devMetric">
+          <option value="dv">方差相对 RMSE</option>
+          <option value="dmu">均值归一化 RMSE</option>
+        </select>
+      </label>
+      <span class="hint">阴影/误差棒为 R 次抽样标准差（研究记录）</span>
+    </div>
+    <div class="card"><div id="devChart" class="chart tall"></div></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>关键数字</h3>
+        <div id="devKeyNumbers" class="keynums"></div>
+      </div>
+      <div class="card">
+        <h3>训练结束时各层滑动统计偏差（全部运行）</h3>
+        <div class="table-wrap max-scroll">
+          <table id="finalDevTable" class="data-table compact">
+            <thead><tr><th>运行</th><th>方式</th><th>划分</th><th>b/A</th>
+              <th>均值偏差(滑)</th><th>方差偏差(滑)</th><th>均值偏差(批)</th><th>方差偏差(批)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. Trajectories ============ -->
+  <section id="trajectory" class="section">
+    <h2>④ 各层统计值随训练步数的曲线</h2>
+    <div class="card controls">
+      <label>运行
+        <select id="trajRun" class="wide"></select>
+      </label>
+      <label>BN 层
+        <select id="trajLayer">
+          <option value="bn1">bn1 (16ch, 16×16)</option>
+          <option value="bn2">bn2 (32ch, 8×8)</option>
+          <option value="bn3">bn3 (64ch, 4×4)</option>
+          <option value="bn4">bn4 (128ch, 2×2)</option>
+        </select>
+      </label>
+      <label>统计量
+        <select id="trajStat">
+          <option value="r_var">滑动平均方差 (通道均值)</option>
+          <option value="g_var">批统计方差 (通道均值)</option>
+          <option value="r_mu_rms">滑动平均均值 RMS</option>
+          <option value="g_mu_rms">批统计均值 RMS</option>
+          <option value="dev">对 oracle 的偏差</option>
+        </select>
+      </label>
+      <label id="trajDevMetricWrap" style="display:none">偏差指标
+        <select id="trajDevMetric">
+          <option value="dev_run_var">滑动方差偏差</option>
+          <option value="dev_batch_var">批方差偏差</option>
+          <option value="dev_run_mu">滑动均值偏差</option>
+          <option value="dev_batch_mu">批均值偏差</option>
+        </select>
+      </label>
+      <label class="check-label"><input type="checkbox" id="trajShowAll" checked /> 显示每个卡/组的线</label>
+    </div>
+    <div class="card"><div id="trajChart" class="chart tall"></div></div>
+    <div class="card">
+      <div id="trajRunInfo" class="run-info"></div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Comm & break-even ============ -->
+  <section id="comm" class="section">
+    <h2>⑤ 统计同步通信量、耗时与盈亏阈值</h2>
+    <div class="card controls">
+      <label>互联模型
+        <select id="icSelect">
+          <option value="nvlink">NVLink (~40 GB/s, 5µs)</option>
+          <option value="pcie" selected>PCIe Gen4 x16 (~12 GB/s, 20µs)</option>
+          <option value="eth100g">100GbE (~12.5 GB/s, 20µs)</option>
+          <option value="eth25g">25GbE (~3.1 GB/s, 50µs)</option>
+        </select>
+      </label>
+      <label>精度价值权重 v（pp / ms 额外步时）
+        <input type="number" id="valuePerMs" value="0.05" step="0.01" min="0" max="5" />
+      </label>
+      <span class="hint">通信量按 ring allreduce 建模：总线上字节 = 2(n−1)·K·4；耗时 = 2(n−1)·lat + 每卡发送字节/BW</span>
+    </div>
+    <div class="grid-2 comm-grid">
+      <div class="card">
+        <h3>每步统计通信量（与 b 无关，只随通道数/同步频率变化）</h3>
+        <div id="commChart" class="chart"></div>
+      </div>
+      <div class="card">
+        <h3>每卡每步耗时模型（计算 + 统计同步）</h3>
+        <div id="timeChart" class="chart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>同步 vs 独立的精度增益与盈亏阈值</h3>
+      <div id="breakevenChart" class="chart tall"></div>
+      <div id="thresholdCards" class="threshold-cards"></div>
+    </div>
+    <div class="card">
+      <h3>关键场景通信明细</h3>
+      <div class="table-wrap">
+        <table id="commTable" class="data-table compact">
+          <thead><tr><th>场景</th><th>模式</th><th>同步轮数/步(三层合计)</th>
+            <th>逻辑载荷 B/步</th><th>ring 线上 KiB/步</th><th>全程线上 MiB</th>
+            <th>同步耗时 ms/步</th><th>梯度allreduce上下文 KiB/步</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Findings ============ -->
+  <section id="findings" class="section">
+    <h2>⑥ 结论与修正建议</h2>
+    <div class="card"><ol id="findingsList" class="findings"></ol></div>
+    <div class="card footer-card">
+      <p>BN-Lab · 纯 CPU 仿真：多卡与卡间通信均为建模/仿真，未使用真实分布式后端。
+      复现：<code>.venv/bin/python run.py all</code>；本页由 <code>web/data.js</code> 驱动，
+      也可用 <code>.venv/bin/python run.py serve</code> 本地托管。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">BN-Lab · 数据并行归一化统计行为仿真工具 · 数值等价误差处于浮点舍入量级</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "name": "groupbn_vs_batchnorm_torch.float32",
+      "passed": true,
+      "checks": {
+        "forward_output": {
+          "max_abs": 4.76837158203125e-07,
+          "max_rel": 6.676610792055726e-05,
+          "max_rel_robust": 6.664277316303924e-05,
+          "mean_abs": 4.91011213910042e-08,
+          "pass": true,
+          "threshold_atol": 0.0001,
+          "threshold_rtol": 0.001
+        },
+        "grad_input": {
+          "max_abs": 7.152557373046875e-07,
+          "max_rel": 0.003728505689650774,
+          "max_rel_robust": 0.0036929482594132423,
+          "mean_abs": 6.077144831806436e-08,
+          "pass": true,
+          "threshold_atol": 0.001,
+          "threshold_rtol": 0.01
+        },
+        "grad_weight": {
+          "max_abs": 1.52587890625e-05,
+          "max_rel": 5.582813628279837e-06,
+          "max_rel_robust": 5.582810445048381e-06,
+          "mean_abs": 5.1781535148620605e-06,
+          "pass": true,
+          "threshold_atol": 0.001,
+          "threshold_rtol": 0.01
+        },
+        "grad_bias": {
+          "max_abs": 2.288818359375e-05,
+          "max_rel": 1.8198331872554263e-06,
+          "max_rel_robust": 1.8198318230133737e-06,
+          "mean_abs": 5.237758159637451e-06,
+          "pass": true,
+          "threshold_atol": 0.001,
+          "threshold_rtol": 0.01
+        }
+      }
+    },
+    {
+      "name": "groupbn_vs_batchnorm_torch.float64",
+      "passed": true,
+      "checks": {
+        "forward_output": {
+          "max_abs": 0.0,
+          "max_rel": 0.0,
+          "max_rel_robust": 0.0,
+          "mean_abs": 0.0,
+          "pass": true,
+          "threshold_atol": 1e-08,
+          "threshold_rtol": 1e-06
+        },
+        "grad_input": {
+          "max_abs": 0.0,
+          "max_rel": 0.0,
+          "max_rel_robust": 0.0,
+          "mean_abs": 0.0,
+          "pass": true,
+          "threshold_atol": 1e-08,
+          "threshold_rtol": 1e-06
+        },
+        "grad_weight": {
+          "max_abs": 0.0,
+          "max_rel": 0.0,
+          "max_rel_robust": 0.0,
+          "mean_abs": 0.0,
+          "pass": true,
+          "threshold_atol": 1e-08,
+          "threshold_rtol": 1e-06
+        },
+        "grad_bias": {
+          "max_abs": 0.0,
+          "max_rel": 0.0,
+          "max_rel_robust": 0.0,
+          "mean_abs": 0.0,
+          "pass": true,
+          "threshold_atol": 1e-08,
+          "threshold_rtol": 1e-06
+        }
+      }
+    },
+    {
+      "name": "sync_all_vs_single_largebatch_torch.float32",
+      "passed": true,
+      "global_batch": 64,
+      "checks": {
+        "logits": {
+          "max_abs": 4.202127456665039e-06,
+          "max_rel": 0.0010182083351537585,
+          "max_rel_robust": 0.0010181721299886703,
+          "mean_abs": 9.110919449994981e-07
+        },
+        "loss": {
+          "max_abs": 0.0,
+          "max_rel": 0.0,
+          "mean_abs": 0.0
+        },
+        "gradients_aggregate": {
+          "grad_rel_l2": 0.002992639783769846,
+          "grad_cosine": 0.9999966621398926,
+          "grad_max_abs": 0.0009292290196754038,
+          "grad_norm": 2.7989439964294434
+        },
+        "gradients_worst": {
+          "max_abs": 0.0009292290196754038,
+          "max_rel_robust": 3725.138427734375,
+          "mean_abs": 1.2878144705149216e-05
+        }
+      },
+      "gradient_per_tensor": [
+        {
+          "name": "conv4.weight",
+          "max_abs": 0.0009292290196754038,
+          "max_rel_robust": 43.574188232421875
+        },
+        {
+          "name": "conv2.weight",
+          "max_abs": 0.00047511234879493713,
+          "max_rel_robust": 11.809577941894531
+        },
+        {
+          "name": "conv1.weight",
+          "max_abs": 0.0004230998456478119,
+          "max_rel_robust": 0.4243800640106201
+        },
+        {
+          "name": "conv3.weight",
+          "max_abs": 0.00018528872169554234,
+          "max_rel_robust": 98.33108520507812
+        },
+        {
+          "name": "bn4.bias",
+          "max_abs": 0.00013746833428740501,
+          "max_rel_robust": 0.1331237405538559
+        },
+        {
+          "name": "bn1.weight",
+          "max_abs": 0.00010841712355613708,
+          "max_rel_robust": 0.05715402588248253
+        },
+        {
+          "name": "bn2.weight",
+          "max_abs": 5.411682650446892e-05,
+          "max_rel_robust": 0.7072460055351257
+        },
+        {
+          "name": "bn1.bias",
+          "max_abs": 5.367654375731945e-05,
+          "max_rel_robust": 0.049744829535484314
+        },
+        {
+          "name": "bn2.bias",
+          "max_abs": 5.327514372766018e-05,
+          "max_rel_robust": 0.08580189943313599
+        },
+        {
+          "name": "bn3.weight",
+          "max_abs": 4.027527756989002e-05,
+          "max_rel_robust": 0.04684893786907196
+        },
+        {
+          "name": "bn3.bias",
+          "max_abs": 3.8679223507642746e-05,
+          "max_rel_robust": 0.16377535462379456
+        },
+        {
+          "name": "fc.weight",
+          "max_abs": 5.513429641723633e-07,
+          "max_rel_robust": 0.0026262206956744194
+        }
+      ],
+      "criteria": "float32: logits max_abs<1e-3, loss<1e-4, gradient rel-L2<2e-2 & cosine>0.999 (float64: ~1e-15 bit-level); per-element float32 gaps are reduction-order rounding"
+    },
+    {
+      "name": "sync_all_vs_single_largebatch_torch.float64",
+      "passed": true,
+      "global_batch": 64,
+      "checks": {
+        "logits": {
+          "max_abs": 0.0,
+          "max_rel": 0.0,
+          "max_rel_robust": 0.0,
+          "mean_abs": 0.0
+        },
+        "loss": {
+          "max_abs": 0.0,
+          "max_rel": 0.0,
+          "mean_abs": 0.0
+        },
+        "gradients_aggregate": {
+          "grad_rel_l2": 9.260318059522177e-17,
+          "grad_cosine": 1.0000014305114746,
+          "grad_max_abs": 1.0972125985553305e-16,
+          "grad_norm": 2.7986600399017334
+        },
+        "gradients_worst": {
+          "max_abs": 1.0972125985553305e-16,
+          "max_rel_robust": 0.00010970808216370642,
+          "mean_abs": 3.140637879198024e-18
+        }
+      },
+      "gradient_per_tensor": [
+        {
+          "name": "conv1.bias",
+          "max_abs": 1.0972125985553305e-16,
+          "max_rel_robust": 0.00010970808216370642
+        },
+        {
+          "name": "conv3.bias",
+          "max_abs": 8.370040771588094e-17,
+          "max_rel_robust": 8.369403803953901e-05
+        },
+        {
+          "name": "conv2.bias",
+          "max_abs": 7.589415207398531e-17,
+          "max_rel_robust": 7.588880544062704e-05
+        },
+        {
+          "name": "conv4.bias",
+          "max_abs": 3.2959746043559335e-17,
+          "max_rel_robust": 3.295930218882859e-05
+        },
+        {
+          "name": "conv1.weight",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        },
+        {
+          "name": "bn1.weight",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        },
+        {
+          "name": "bn1.bias",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        },
+        {
+          "name": "conv2.weight",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        },
+        {
+          "name": "bn2.weight",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        },
+        {
+          "name": "bn2.bias",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        },
+        {
+          "name": "conv3.weight",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        },
+        {
+          "name": "bn3.weight",
+          "max_abs": 0.0,
+          "max_rel_robust": 0.0
+        }
+      ],
+      "criteria": "float32: logits max_abs<1e-3, loss<1e-4, gradient rel-L2<2e-2 & cosine>0.999 (float64: ~1e-15 bit-level); per-element float32 gaps are reduction-order rounding"
+    },
+    {
+      "name": "accumulation_grouped_vs_microloop",
+      "passed": true,
+      "layout": {
+        "cards": 2,
+        "per_card_batch": 4,
+        "accum_steps": 4,
+        "micro_groups": 8,
+        "global_batch": 32,
+        "loss_scale_per_micro": 0.125
+      },
+      "logits": {
+        "max_abs": 3.680586814880371e-06,
+        "max_rel": 0.001482287421822548,
+        "max_rel_robust": 0.0014822742668911815,
+        "mean_abs": 7.246729865073576e-07
+      },
+      "gradients_aggregate": {
+        "grad_rel_l2": 3.65738378604874e-06,
+        "grad_cosine": 1.0000022649765015,
+        "grad_max_abs": 6.314367055892944e-07,
+        "grad_norm": 2.3708248138427734
+      },
+      "worst_gradient": {
+        "name": "fc.weight",
+        "max_abs": 6.314367055892944e-07,
+        "max_rel_robust": 0.02853570319712162,
+        "mean_abs": 6.449472778058407e-08
+      },
+      "gradient_per_tensor": [
+        {
+          "name": "fc.weight",
+          "max_abs": 6.314367055892944e-07,
+          "max_rel_robust": 0.02853570319712162
+        },
+        {
+          "name": "conv2.weight",
+          "max_abs": 2.4028122425079346e-07,
+          "max_rel_robust": 0.007547290064394474
+        },
+        {
+          "name": "conv4.weight",
+          "max_abs": 2.360902726650238e-07,
+          "max_rel_robust": 0.21932588517665863
+        },
+        {
+          "name": "conv1.weight",
+          "max_abs": 2.2351741790771484e-07,
+          "max_rel_robust": 0.000650635629426688
+        },
+        {
+          "name": "conv3.weight",
+          "max_abs": 1.5087425708770752e-07,
+          "max_rel_robust": 0.2673107087612152
+        },
+        {
+          "name": "bn1.weight",
+          "max_abs": 1.1455267667770386e-07,
+          "max_rel_robust": 8.422364044236019e-05
+        },
+        {
+          "name": "bn3.weight",
+          "max_abs": 5.2619725465774536e-08,
+          "max_rel_robust": 0.0003136347804684192
+        },
+        {
+          "name": "bn4.weight",
+          "max_abs": 5.2168616093695164e-08,
+          "max_rel_robust": 0.0028770382050424814
+        },
+        {
+          "name": "bn1.bias",
+          "max_abs": 3.5390257835388184e-08,
+          "max_rel_robust": 0.0002026203874265775
+        },
+        {
+          "name": "bn2.weight",
+          "max_abs": 3.3818650990724564e-08,
+          "max_rel_robust": 8.875541971065104e-05
+        },
+        {
+          "name": "bn2.bias",
+          "max_abs": 2.9569491744041443e-08,
+          "max_rel_robust": 9.031871741171926e-05
+        },
+        {
+          "name": "bn3.bias",
+          "max_abs": 2.223532646894455e-08,
+          "max_rel_robust": 9.891684021567926e-05
+        }
+      ],
+      "criteria": "logits max_abs<1e-3; gradient rel-L2<2e-2 & cosine>0.999 (float32 rounding)"
+    }
+  ]
+}
